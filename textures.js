@@ -87,7 +87,7 @@ function handRect(ctx, x, y, w, h, fill, stroke, lw = 1.6, wob = 2) {
 }
 
 /* ---------- 草地：4-stop 低频渐变 + 大块水彩色斑 + 细草簇 + 散点小花 ---------- */
-export const grassTexture = canvasTex(384, 384, (ctx, w, h) => {
+export const grassTexture = canvasTex(512, 512, (ctx, w, h) => {
   // 低频水彩渐变：暖黄绿→柔绿→亮绿→暖绿，降饱和、去冷脏
   const grad = ctx.createLinearGradient(0, 0, w, h);
   grad.addColorStop(0, '#B3C77F');
@@ -128,7 +128,7 @@ export const grassTexture = canvasTex(384, 384, (ctx, w, h) => {
 }, 6, 6);
 
 /* ---------- 沙滩：暖奶油细沙 ---------- */
-export const sandTexture = canvasTex(384, 384, (ctx, w, h) => {
+export const sandTexture = canvasTex(512, 512, (ctx, w, h) => {
   ctx.fillStyle = PALETTE.sand; ctx.fillRect(0, 0, w, h);
   for (let i = 0; i < 66; i++) {
     ctx.fillStyle = `rgba(255,250,235,${0.12 + Math.random() * 0.16})`;
@@ -163,7 +163,7 @@ export const brickTexture = canvasTex(384, 384, (ctx, w, h) => {
 }, 2, 2);
 
 /* ---------- 米白灰泥 ---------- */
-export const plasterTexture = canvasTex(384, 384, (ctx, w, h) => {
+export const plasterTexture = canvasTex(512, 512, (ctx, w, h) => {
   ctx.fillStyle = PALETTE.plaster; ctx.fillRect(0, 0, w, h);
   for (let i = 0; i < 80; i++) {
     ctx.fillStyle = `rgba(255,250,235,${0.16 + Math.random() * 0.16})`;
@@ -249,7 +249,7 @@ export const glassTexture = canvasTex(320, 320, (ctx, w, h) => {
 }, 2, 2);
 
 /* ---------- 奶油石板路：单块细腻石板，供后端替换 pathTextureFlat 使用 ---------- */
-export const pathTexture = canvasTex(384, 384, (ctx, w, h) => {
+export const pathTexture = canvasTex(512, 512, (ctx, w, h) => {
   ctx.fillStyle = PALETTE.cream; ctx.fillRect(0, 0, w, h);
   for (let i = 0; i < 54; i++) {
     ctx.fillStyle = `rgba(255,250,236,${0.12 + Math.random() * 0.18})`;
@@ -339,6 +339,11 @@ export const woodBumpTexture = deriveBumpTexture(woodTexture, { contrast: 1.15 }
 export const roofBumpTexture = deriveBumpTexture(roofTexture, { contrast: 1.85 });
 export const pathBumpTexture = deriveBumpTexture(pathTexture, { contrast: 0.65 });
 export const cobbleBumpTexture = deriveBumpTexture(cobbleTexture, { contrast: 1.55 });
+export const brickRoughnessTexture = deriveBumpTexture(brickBumpTexture, { contrast: 0.7, invert: true });
+export const stoneRoughnessTexture = deriveBumpTexture(stoneBumpTexture, { contrast: 0.55, invert: true });
+export const woodRoughnessTexture = deriveBumpTexture(woodBumpTexture, { contrast: 0.48, invert: true });
+export const roofRoughnessTexture = deriveBumpTexture(roofBumpTexture, { contrast: 0.6, invert: true });
+export const cobbleRoughnessTexture = deriveBumpTexture(cobbleBumpTexture, { contrast: 0.48, invert: true });
 
 /* ---------- 岸边白泡沫：透明底、可平铺，后端可选贴在水面沿岸 ---------- */
 function _foamCanvas() {

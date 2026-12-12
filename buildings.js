@@ -1,26 +1,26 @@
 import * as THREE from 'three';
 import {
   mat, texMat, PALETTE,
-  brickTexture, brickBumpTexture,
-  stoneTexture, stoneBumpTexture,
-  woodTexture, woodBumpTexture,
+  brickTexture, brickBumpTexture, brickRoughnessTexture,
+  stoneTexture, stoneBumpTexture, stoneRoughnessTexture,
+  woodTexture, woodBumpTexture, woodRoughnessTexture,
   glassTexture,
   plasterTexture, plasterBumpTexture,
-  roofTexture, roofBumpTexture
-} from './textures.js?v=20261212b';
+  roofTexture, roofBumpTexture, roofRoughnessTexture
+} from './textures.js?v=20261212c';
 import {
   M, mesh, roundedBox, organicCyl, lathe, dome, archedWall, archFrame, column,
   eaves, hipRoof, fanWindow, windowUnit, steps, beltMolding, flag, flowerBox, signboard, vine, chimney
-} from './geo.js?v=20261212b';
+} from './geo.js?v=20261212c';
 
 const G = 1.6; // 岛面高度，与 world.js ISLAND.groundY 保持一致
 
 /* 集中材质：统一走定稿色板，matte→satin，压低镜面（M9） */
 const MAT = {
-  brick: () => texMat(brickTexture, { color: 0xffffff, roughness: 0.92, bumpMap: brickBumpTexture, bumpScale: 0.032 }),
+  brick: () => texMat(brickTexture, { color: 0xffffff, roughness: 0.94, roughnessMap: brickRoughnessTexture, bumpMap: brickBumpTexture, bumpScale: 0.032 }),
   plaster: () => texMat(plasterTexture, { color: 0xffffff, roughness: 0.9, bumpMap: plasterBumpTexture, bumpScale: 0.012 }),
-  stone: () => texMat(stoneTexture, { color: 0xffffff, roughness: 0.92, bumpMap: stoneBumpTexture, bumpScale: 0.026 }),
-  wood: c => texMat(woodTexture, { color: c || PALETTE.wood.main, roughness: 0.9, bumpMap: woodBumpTexture, bumpScale: 0.014 }),
+  stone: () => texMat(stoneTexture, { color: 0xffffff, roughness: 0.94, roughnessMap: stoneRoughnessTexture, bumpMap: stoneBumpTexture, bumpScale: 0.026 }),
+  wood: c => texMat(woodTexture, { color: c || PALETTE.wood.main, roughness: 0.92, roughnessMap: woodRoughnessTexture, bumpMap: woodBumpTexture, bumpScale: 0.014 }),
   copper: () => M(PALETTE.copper, { metalness: 0.08, roughness: 0.72 }),
   copperDark: () => M(0x6E9C88, { metalness: 0.1, roughness: 0.7 }),
   cream: () => M(PALETTE.cream, { roughness: 0.88 }),
@@ -28,7 +28,7 @@ const MAT = {
   doorWood: () => M(0xA9794F, { roughness: 0.88 }),
   gold: () => M(PALETTE.gold, { metalness: 0.16, roughness: 0.62 }),
   iron: () => M(0x4A3A32, { metalness: 0.12, roughness: 0.72 }),
-  roofRed: () => texMat(roofTexture, { color: 0xffffff, roughness: 0.94, side: THREE.DoubleSide, bumpMap: roofBumpTexture, bumpScale: 0.042 }),
+  roofRed: () => texMat(roofTexture, { color: 0xffffff, roughness: 0.96, roughnessMap: roofRoughnessTexture, side: THREE.DoubleSide, bumpMap: roofBumpTexture, bumpScale: 0.042 }),
   roofBlue: () => M(0x6E92AE, { roughness: 0.88, side: THREE.DoubleSide }),
   leaf: () => M(PALETTE.grass.main, { roughness: 0.9 })
 };
@@ -37,6 +37,43 @@ function glow(emissiveMats, color, dayI = 0.08, nightI = 1.4) {
   const m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: dayI, roughness: 0.68, metalness: 0 });
   emissiveMats.push({ mat: m, dayI, nightI });
   return m;
+}
+
+function wallLantern(emissiveMats) {
+  const g = new THREE.Group();
+  const metal = MAT.iron();
+  const light = glow(emissiveMats, 0xffe3a3, 0.09, 1.65);
+  g.add(roundedBox(0.26, 0.045, 0.045, 0.04, metal, { z: 0.12, shadow: false }));
+  g.add(roundedBox(0.035, 0.28, 0.035, 0.03, metal, { z: 0.25, y: -0.12, shadow: false }));
+  g.add(mesh(new THREE.SphereGeometry(0.105, 10, 8), light, { y: -0.2, z: 0.25, shadow: false }));
+  g.add(roundedBox(0.15, 0.035, 0.15, 0.03, metal, { y: -0.12, z: 0.25, shadow: false }));
+  g.add(roundedBox(0.18, 0.035, 0.18, 0.03, metal, { y: -0.29, z: 0.25, shadow: false }));
+  return g;
+}
+
+function shutterPanel(height, woodMat, trimMat) {
+  const g = new THREE.Group();
+  g.add(roundedBox(0.26, height, 0.055, 0.08, woodMat, { y: height / 2 }));
+  for (const y of [height * 0.3, height * 0.5, height * 0.7]) {
+    g.add(roundedBox(0.19, 0.026, 0.025, 0.02, trimMat, { y, z: 0.042, shadow: false }));
+  }
+  return g;
+}
+
+function downspout(height, metalMat, bracketMat) {
+  const g = new THREE.Group();
+  const vertical = mesh(new THREE.CylinderGeometry(0.035, 0.045, height, 10), metalMat, { y: -height / 2 });
+  g.add(vertical);
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.02, 0),
+    new THREE.Vector3(0, 0.09, 0.08),
+    new THREE.Vector3(0, 0.1, 0.24)
+  ]);
+  g.add(mesh(new THREE.TubeGeometry(curve, 8, 0.038, 7, false), metalMat));
+  for (const t of [0.18, 0.52, 0.84]) {
+    g.add(roundedBox(0.13, 0.045, 0.08, 0.025, bracketMat, { y: -height * t, z: 0.035, shadow: false }));
+  }
+  return g;
 }
 
 /* 花箱柔化色板，避免高饱和荧光感 */
@@ -210,6 +247,12 @@ export function buildCottage(emissiveMats) {
     // sillPots 内部已带绝对 z，这里只给 x/y；叠加 z 会让花盆悬在门前半空
     const pots = sillPots(3, 0.9, d / 2 + 0.24, FLOWERS);
     pots.position.set(px, 1.12, 0); g.add(pots);
+    for (const side of [-1, 1]) {
+      const shutter = shutterPanel(0.92, MAT.wood(0x8B6544), MAT.cream());
+      shutter.position.set(px + side * 0.54, 1.18, d / 2 + 0.14);
+      shutter.rotation.y = side * 0.035;
+      g.add(shutter);
+    }
   }
 
   // 7. 门廊（圆角柱 + 拱形木门铁艺）
@@ -221,10 +264,20 @@ export function buildCottage(emissiveMats) {
   g.add(roundedBox(2.1, 0.16, 1.3, 0.14, MAT.roofRed(), { y: 2.4, z: d / 2 + 0.82 }));
   const door = archedWoodDoor(0.95, 1.65, MAT.doorWood(), MAT.cream(), MAT.iron());
   door.position.set(0, 0.42, d / 2 + 0.12); g.add(door);
+  for (const sx of [-1, 1]) {
+    const lantern = wallLantern(emissiveMats);
+    lantern.position.set(sx * 0.68, 1.92, d / 2 + 0.13);
+    g.add(lantern);
+  }
 
   // 8. 砖烟囱 + 藤蔓 + 门前花坛
   const ch = chimney(1.2, MAT.brick(), MAT.cream());
   ch.position.set(w / 2 - 0.7, roofY + 0.95, -0.5); g.add(ch);
+  for (const sx of [-1, 1]) {
+    const spout = downspout(2.72, MAT.copperDark(), MAT.cream());
+    spout.position.set(sx * (w / 2 - 0.18), roofY - 0.08, d / 2 + 0.16);
+    g.add(spout);
+  }
   const v = vine(1.9, MAT.leaf(), { width: 0.7, leaves: 9 });
   v.position.set(-w / 2 + 0.15, 0.35, d / 2 + 0.12); g.add(v);
   const v2 = vine(1.5, MAT.leaf(), { width: 0.5, leaves: 7 });
@@ -388,6 +441,25 @@ export function buildBrickHall(emissiveMats) {
 
   // 4. 二层檐口 + 瓦顶 + 立体鳞片瓦
   g.add(eaves(w - 0.15, d - 0.15, upperY + upperH + 0.02, MAT.cream(), { over: 0.35, layers: 2, tipMat: MAT.gold() }));
+  const corbelCount = 11;
+  const corbels = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.15, 0.24, 0.28),
+    stone,
+    corbelCount
+  );
+  const corbelDummy = new THREE.Object3D();
+  for (let i = 0; i < corbelCount; i++) {
+    corbelDummy.position.set(
+      -w / 2 + 0.35 + i * ((w - 0.7) / (corbelCount - 1)),
+      upperY + upperH - 0.1,
+      d / 2 + 0.11
+    );
+    corbelDummy.updateMatrix();
+    corbels.setMatrixAt(i, corbelDummy.matrix);
+  }
+  corbels.castShadow = false;
+  corbels.receiveShadow = true;
+  g.add(corbels);
   const roof = hipRoof(w - 0.15, d - 0.15, 1.0, MAT.roofRed(), { ridge: w * 0.28, over: 0.38, tipMat: MAT.gold() });
   roof.position.y = upperY + upperH + 0.08; g.add(roof);
   const scales = scaleTiles(w - 0.15, d - 0.15, 1.0, 0.38, w * 0.28, MAT.roofRed(), { rows: 5, tile: 0.14 });
@@ -427,6 +499,11 @@ export function buildBrickHall(emissiveMats) {
   fb2.position.set(0, 0.48, d / 2 + 0.18); g.add(fb2);
   const sign = signboard('工作经历', 'EXPERIENCE', { w: 2.0, h: 0.68, bg: '#F6E3D4', ink: '#8A4A32', accent: '#C9803A' });
   sign.position.set(0, upperY + upperH + 0.1, d / 2 + 0.30); g.add(sign);
+  for (const sx of [-1, 1]) {
+    const spout = downspout(upperY + upperH + 0.05, MAT.copperDark(), stone);
+    spout.position.set(sx * (w / 2 - 0.2), upperY + upperH + 0.02, d / 2 + 0.16);
+    g.add(spout);
+  }
 
   g.userData.spire = spire;
   return g;
@@ -494,6 +571,18 @@ export function buildGlassTower(emissiveMats) {
   const lobby = glow(emissiveMats, 0xbfe8f5, 0.15, 1.7);
   g.add(roundedBox(2.7, 1.35, 0.1, 0.12, lobby, { y: 1.05, z: d / 2 + 0.06, shadow: false }));
   for (const px of [-0.9, 0, 0.9]) g.add(roundedBox(0.08, 1.35, 0.14, 0.12, frame, { x: px, y: 1.05, z: d / 2 + 0.12, shadow: false }));
+  for (const sx of [-1, 1]) {
+    const planter = roundedBox(0.5, 0.42, 0.5, 0.14, MAT.stone(), { x: sx * 1.62, y: 0.53, z: d / 2 + 1.15 });
+    g.add(planter);
+    g.add(mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.38, 8), MAT.timber(), {
+      x: sx * 1.62, y: 0.9, z: d / 2 + 1.15
+    }));
+    const crown = mesh(new THREE.IcosahedronGeometry(0.24, 1), MAT.leaf(), {
+      x: sx * 1.62, y: 1.16, z: d / 2 + 1.15
+    });
+    crown.scale.set(0.88, 1.15, 0.88);
+    g.add(crown);
+  }
 
   // 5. 立面花箱 + 藤蔓 + 招牌
   const gf = flowerBox(2.0, M(0x5A4330), MAT.wood(PALETTE.wood.dark), FLOWERS);
@@ -563,6 +652,17 @@ export function buildPostTower(emissiveMats) {
   g.add(archedWall(1.4, 2.1, 0.26, 0.95, 1.0, 0, MAT.stone()));
   const door = archedWoodDoor(0.9, 1.6, MAT.doorWood(), MAT.cream(), MAT.iron());
   door.position.set(0, 0.05, R - 0.05); g.add(door);
+  for (const sx of [-1, 1]) {
+    const lantern = wallLantern(emissiveMats);
+    lantern.position.set(sx * 0.68, 1.68, R + 0.02);
+    g.add(lantern);
+    g.add(mesh(new THREE.CylinderGeometry(0.075, 0.095, 0.5, 8), MAT.stone(), {
+      x: sx * 1.05, y: 0.25, z: R + 0.72
+    }));
+    g.add(mesh(new THREE.SphereGeometry(0.12, 10, 8), MAT.gold(), {
+      x: sx * 1.05, y: 0.56, z: R + 0.72
+    }));
+  }
   // 邮筒（有机旋转成型）
   const mb = lathe([[0.28, 0], [0.32, 0.08], [0.32, 0.62], [0.26, 0.75], [0.18, 0.84], [0.2, 0.94]], M(PALETTE.coral, { metalness: 0.08, roughness: 0.72 }), 20);
   mb.position.set(R - 0.15, 0, 1.4); g.add(mb);
