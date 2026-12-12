@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { RESUME } from './resume.js';
-import { ISLAND, createOcean, createIsland, createPaths, createDock, createVegetation, createProps } from './world.js?v=20261212c';
+import { ISLAND, createOcean, createIsland, createPaths, createDock, createVegetation, createProps } from './world.js?v=20261212d';
 import { buildCottage, buildCrystalTower, buildBrickHall, buildGlassTower, buildPostTower } from './buildings.js?v=20261212c';
 import { PALETTE } from './textures.js?v=20261212c';
 import { createPlayer } from './character.js?v=20261120c';
@@ -912,7 +912,9 @@ syncMusicUI();
    ========================================================================== */
 const keys = {};
 const joy = { active: false, x: 0, y: 0 };
-let camYaw = 0, camPitch = 0.55, camDist = 12;
+let camYaw = 0;
+let camPitch = isCompactScreen ? 0.5 : 0.42;
+let camDist = isCompactScreen ? 12 : 10;
 const vel = new THREE.Vector3();
 let onGround = true, jumpVel = 0, walkPhase = 0;
 let cameraMode = 'follow'; // focus(开场航拍) | follow | panel

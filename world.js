@@ -524,6 +524,75 @@ export function createVegetation(islandGroup) {
     g.position.set(x, G, z); g.scale.setScalar(s); islandGroup.add(g);
   }
 
+  // 地被层：草丛、低矮灌木和零散小石头。每个类别一个 InstancedMesh，
+  // 用少量 draw call 打破大块空草地，接近参考视频里连续、自然的地面覆盖。
+  function groundCover() {
+    const coverage = matchMedia('(max-width: 700px)').matches ? 0.66 : 1;
+    const tuftZones = [
+      [-3.2, 12.2, 2.2], [3.5, 12.1, 2.0], [-8.2, 10.5, 2.1], [8.2, 10.6, 2.0],
+      [-10.8, 4.7, 2.3], [10.8, 4.8, 2.2], [-10.5, -3.8, 2.4], [10.5, -3.9, 2.3],
+      [-4.5, -11.4, 2.0], [4.5, -11.6, 2.0], [-15.2, 6.2, 1.4], [15.2, 6.1, 1.4],
+      [0, -16.2, 2.2]
+    ];
+    const shrubZones = [
+      [-4.5, 13.7, 1.5], [4.6, 13.6, 1.45], [-9.4, 8.5, 1.7], [9.3, 8.8, 1.65],
+      [-14.5, 2.0, 1.8], [14.6, 2.2, 1.7], [-6.2, -12.2, 1.7], [6.2, -12.3, 1.7],
+      [-1.8, 12.8, 1.1], [1.8, 12.9, 1.1]
+    ];
+    const rand = (i, salt = 0) => {
+      const n = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+      return n - Math.floor(n);
+    };
+
+    const tuftCount = Math.round(130 * coverage);
+    const tuftGeo = new THREE.ConeGeometry(0.075, 0.28, 5);
+    tuftGeo.translate(0, 0.14, 0);
+    const tufts = new THREE.InstancedMesh(tuftGeo, mat(0xFFFFFF, { roughness: 1 }), tuftCount);
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    const greens = [0x7FA96E, 0x93B96F, 0xA9C476, 0xBEDB83];
+    for (let i = 0; i < tuftCount; i++) {
+      const zone = tuftZones[i % tuftZones.length];
+      const angle = rand(i, 1) * Math.PI * 2;
+      const radius = Math.sqrt(rand(i, 2)) * zone[2];
+      const scale = 0.68 + rand(i, 3) * 0.85;
+      dummy.position.set(zone[0] + Math.cos(angle) * radius, G + 0.015, zone[1] + Math.sin(angle) * radius);
+      dummy.rotation.set(0, rand(i, 4) * Math.PI, (rand(i, 5) - 0.5) * 0.18);
+      dummy.scale.set(scale, 0.65 + rand(i, 6) * 1.1, scale);
+      dummy.updateMatrix();
+      tufts.setMatrixAt(i, dummy.matrix);
+      tufts.setColorAt(i, color.setHex(greens[i % greens.length]));
+    }
+    tufts.instanceMatrix.needsUpdate = true;
+    if (tufts.instanceColor) tufts.instanceColor.needsUpdate = true;
+    tufts.castShadow = false;
+    tufts.receiveShadow = false;
+    islandGroup.add(tufts);
+
+    const shrubCount = Math.round(38 * coverage);
+    const shrubGeo = new THREE.IcosahedronGeometry(0.24, 1);
+    shrubGeo.translate(0, 0.2, 0);
+    const shrubs = new THREE.InstancedMesh(shrubGeo, mat(0xFFFFFF, { roughness: 0.98 }), shrubCount);
+    const shrubGreens = [0x84AD70, 0x9CC078, 0xB2CC84, 0x739D69];
+    for (let i = 0; i < shrubCount; i++) {
+      const zone = shrubZones[i % shrubZones.length];
+      const angle = rand(i, 11) * Math.PI * 2;
+      const radius = Math.sqrt(rand(i, 12)) * zone[2];
+      const scale = 0.72 + rand(i, 13) * 0.75;
+      dummy.position.set(zone[0] + Math.cos(angle) * radius, G + 0.02, zone[1] + Math.sin(angle) * radius);
+      dummy.rotation.set(0, rand(i, 14) * Math.PI, 0);
+      dummy.scale.set(scale, scale * (0.58 + rand(i, 15) * 0.32), scale);
+      dummy.updateMatrix();
+      shrubs.setMatrixAt(i, dummy.matrix);
+      shrubs.setColorAt(i, color.setHex(shrubGreens[i % shrubGreens.length]));
+    }
+    shrubs.instanceMatrix.needsUpdate = true;
+    if (shrubs.instanceColor) shrubs.instanceColor.needsUpdate = true;
+    shrubs.castShadow = true;
+    shrubs.receiveShadow = true;
+    islandGroup.add(shrubs);
+  }
+
   // 布置坐标与版本 A 完全一致（仅移除与凉亭重叠的两丛灌木）
   sakura(-15.5, -2, 1.1); sakura(-15, 3, 0.95); sakura(-8, -13.5, 1.05);
   sakura(15.5, -2, 1.05); sakura(15, 3, 0.95); sakura(8, -13.5, 1.0);
@@ -536,6 +605,7 @@ export function createVegetation(islandGroup) {
   [[-7.5, 0], [7.5, 0], [-5, -5.5], [5, -5.5], [-8.5, 4.5], [8.5, 4.5],
    [-10, -1.5], [-8, 5.5], [8.5, 5.5], [-6, 11.5], [6, 11.5]]
     .forEach(([x, z]) => bush(x, z, 0.9 + Math.random() * 0.5));
+  groundCover();
 }
 
 /* ==========================================================================
@@ -578,15 +648,26 @@ export function createProps(islandGroup, emissiveMats, lampLights) {
   // 长椅
   function bench(x, z, rot = 0) {
     const g = new THREE.Group();
-    const wm = texMat(woodTexture);
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.12, 0.55), wm);
-    seat.position.y = 0.55; seat.castShadow = true; g.add(seat);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.6, 0.1), wm);
-    back.position.set(0, 0.9, -0.24); g.add(back);
+    const wm = texMat(woodTexture, { roughnessMap: woodRoughnessTexture, bumpMap: woodBumpTexture, bumpScale: 0.012 });
+    // 分条座面与靠背：结构更接近真实长椅，同时不增加额外材质。
+    for (let i = 0; i < 4; i++) {
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.06, 0.105), wm);
+      seat.position.set(0, 0.55, -0.19 + i * 0.13); seat.castShadow = true; g.add(seat);
+    }
+    for (let i = 0; i < 3; i++) {
+      const back = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.13, 0.065), wm);
+      back.position.set(0, 0.76 + i * 0.17, -0.25); back.rotation.x = -0.08; g.add(back);
+    }
+    for (const sx of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.62, 8), wm);
+      arm.rotation.x = Math.PI / 2; arm.position.set(sx * 0.98, 0.73, -0.02); g.add(arm);
+    }
     for (const sx of [-0.75, 0.75]) {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.55, 0.5), mat(0x4A4038));
       leg.position.set(sx, 0.28, 0); g.add(leg);
     }
+    const brace = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.065, 0.065), mat(0x4A4038));
+    brace.position.set(0, 0.3, 0.19); g.add(brace);
     g.userData.seat = { x, z, rot };
     g.position.set(x, G, z); g.rotation.y = rot; islandGroup.add(g);
     benches.push(g);
