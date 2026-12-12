@@ -48,6 +48,31 @@ function canvasTex(w, h, draw, repeatX = 1, repeatY = 1) {
   return tex;
 }
 
+function deriveBumpTexture(sourceTex, { contrast = 1.45, invert = false } = {}) {
+  const source = sourceTex.image;
+  const c = document.createElement('canvas');
+  c.width = source.width; c.height = source.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(source, 0, 0);
+  const image = ctx.getImageData(0, 0, c.width, c.height);
+  const data = image.data;
+  for (let i = 0; i < data.length; i += 4) {
+    const luminance = data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722;
+    let height = 128 + (luminance - 128) * contrast;
+    if (invert) height = 255 - height;
+    height = Math.max(0, Math.min(255, height));
+    data[i] = data[i + 1] = data[i + 2] = height;
+    data[i + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.copy(sourceTex.repeat);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 /** 手绘描边矩形：轻微歪斜 + 淡暖褐轮廓（不产生黑边） */
 function handRect(ctx, x, y, w, h, fill, stroke, lw = 1.6, wob = 2) {
   const j = () => (Math.random() - 0.5) * wob;
@@ -303,6 +328,17 @@ export const cobbleTexture = canvasTex(384, 384, (ctx, w, h) => {
     ctx.beginPath(); ctx.ellipse(cx - cw * 0.12, cy - ch * 0.14, cw * 0.22, ch * 0.12, -0.4, 0, 7); ctx.fill();
   }
 }, 1, 1);
+
+/* ---------- 由手绘颜色贴图派生的高度图：只增加表面起伏，不增加网格 ---------- */
+export const grassBumpTexture = deriveBumpTexture(grassTexture, { contrast: 0.72 });
+export const sandBumpTexture = deriveBumpTexture(sandTexture, { contrast: 0.48 });
+export const brickBumpTexture = deriveBumpTexture(brickTexture, { contrast: 1.75 });
+export const plasterBumpTexture = deriveBumpTexture(plasterTexture, { contrast: 0.6 });
+export const stoneBumpTexture = deriveBumpTexture(stoneTexture, { contrast: 1.35 });
+export const woodBumpTexture = deriveBumpTexture(woodTexture, { contrast: 1.15 });
+export const roofBumpTexture = deriveBumpTexture(roofTexture, { contrast: 1.85 });
+export const pathBumpTexture = deriveBumpTexture(pathTexture, { contrast: 0.65 });
+export const cobbleBumpTexture = deriveBumpTexture(cobbleTexture, { contrast: 1.55 });
 
 /* ---------- 岸边白泡沫：透明底、可平铺，后端可选贴在水面沿岸 ---------- */
 function _foamCanvas() {

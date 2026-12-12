@@ -222,6 +222,8 @@ export function hipRoof(w, d, h, material, { ridge = 0, over = 0.35, tipMat = nu
       const face = new THREE.Mesh(geo, material.clone());
       face.material.side = THREE.DoubleSide; face.castShadow = true; g.add(face);
     });
+    // 屋脊压顶：增加真实几何高光，避免大面积屋顶只像单薄折面。
+    g.add(roundedBox(ridge, 0.13, 0.17, 0.12, material, { y: h + 0.015 }));
   }
   // 檐角圆润收头：小球包住三角面尖角，杜绝裸露直棱（M1）
   const cnr = ridge <= 0 ? corners

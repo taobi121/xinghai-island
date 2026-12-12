@@ -1,18 +1,26 @@
 import * as THREE from 'three';
-import { mat, texMat, PALETTE, brickTexture, stoneTexture, woodTexture, glassTexture, plasterTexture, roofTexture } from './textures.js?v=20261120b';
+import {
+  mat, texMat, PALETTE,
+  brickTexture, brickBumpTexture,
+  stoneTexture, stoneBumpTexture,
+  woodTexture, woodBumpTexture,
+  glassTexture,
+  plasterTexture, plasterBumpTexture,
+  roofTexture, roofBumpTexture
+} from './textures.js?v=20261212b';
 import {
   M, mesh, roundedBox, organicCyl, lathe, dome, archedWall, archFrame, column,
   eaves, hipRoof, fanWindow, windowUnit, steps, beltMolding, flag, flowerBox, signboard, vine, chimney
-} from './geo.js?v=20261120h';
+} from './geo.js?v=20261212b';
 
 const G = 1.6; // 岛面高度，与 world.js ISLAND.groundY 保持一致
 
 /* 集中材质：统一走定稿色板，matte→satin，压低镜面（M9） */
 const MAT = {
-  brick: () => texMat(brickTexture, { color: 0xffffff, roughness: 0.92 }),
-  plaster: () => texMat(plasterTexture, { color: 0xffffff, roughness: 0.9 }),
-  stone: () => texMat(stoneTexture, { color: 0xffffff, roughness: 0.92 }),
-  wood: c => texMat(woodTexture, { color: c || PALETTE.wood.main, roughness: 0.9 }),
+  brick: () => texMat(brickTexture, { color: 0xffffff, roughness: 0.92, bumpMap: brickBumpTexture, bumpScale: 0.032 }),
+  plaster: () => texMat(plasterTexture, { color: 0xffffff, roughness: 0.9, bumpMap: plasterBumpTexture, bumpScale: 0.012 }),
+  stone: () => texMat(stoneTexture, { color: 0xffffff, roughness: 0.92, bumpMap: stoneBumpTexture, bumpScale: 0.026 }),
+  wood: c => texMat(woodTexture, { color: c || PALETTE.wood.main, roughness: 0.9, bumpMap: woodBumpTexture, bumpScale: 0.014 }),
   copper: () => M(PALETTE.copper, { metalness: 0.08, roughness: 0.72 }),
   copperDark: () => M(0x6E9C88, { metalness: 0.1, roughness: 0.7 }),
   cream: () => M(PALETTE.cream, { roughness: 0.88 }),
@@ -20,7 +28,7 @@ const MAT = {
   doorWood: () => M(0xA9794F, { roughness: 0.88 }),
   gold: () => M(PALETTE.gold, { metalness: 0.16, roughness: 0.62 }),
   iron: () => M(0x4A3A32, { metalness: 0.12, roughness: 0.72 }),
-  roofRed: () => texMat(roofTexture, { color: 0xffffff, roughness: 0.94, side: THREE.DoubleSide }),
+  roofRed: () => texMat(roofTexture, { color: 0xffffff, roughness: 0.94, side: THREE.DoubleSide, bumpMap: roofBumpTexture, bumpScale: 0.042 }),
   roofBlue: () => M(0x6E92AE, { roughness: 0.88, side: THREE.DoubleSide }),
   leaf: () => M(PALETTE.grass.main, { roughness: 0.9 })
 };

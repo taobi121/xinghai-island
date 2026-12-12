@@ -1,6 +1,17 @@
 import * as THREE from 'three';
-import { PALETTE, mat, texMat, grassTexture, sandTexture, brickTexture, stoneTexture, woodTexture, glassTexture, pathTexture, cobbleTexture, waterFoamTexture } from './textures.js?v=20261120b';
-import { blossomCrown, umbrellaCanopy, organicCyl, lathe, roundedBox } from './geo.js?v=20261120h';
+import {
+  PALETTE, mat, texMat,
+  grassTexture, grassBumpTexture,
+  sandTexture, sandBumpTexture,
+  brickTexture,
+  stoneTexture, stoneBumpTexture,
+  woodTexture, woodBumpTexture,
+  glassTexture,
+  pathTexture, pathBumpTexture,
+  cobbleTexture, cobbleBumpTexture,
+  waterFoamTexture
+} from './textures.js?v=20261212b';
+import { blossomCrown, umbrellaCanopy, organicCyl, lathe, roundedBox } from './geo.js?v=20261212b';
 import { buildCarouselPavilion } from './buildings.js';
 
 const clamp = THREE.MathUtils.clamp;
@@ -136,14 +147,14 @@ export function createIsland(scene, islandGroup) {
   islandGroup.add(lip);
 
   // 薄沙滩：压在岩壁顶上，形成暖米色过渡
-  const beach = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.985, 0.36, 72), texMat(sandTexture, { roughness: 1 }));
+  const beach = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.985, 0.36, 72), texMat(sandTexture, { roughness: 1, bumpMap: sandBumpTexture, bumpScale: 0.012 }));
   beach.position.y = G - 0.28; beach.receiveShadow = true;
   islandGroup.add(beach);
 
   // 上段：草地主体（椭圆：稍微缩放，与版本 A 一致）
   const grassGeo = new THREE.CylinderGeometry(R * 0.9, R * 0.9, 0.55, 64, 1);
   jitter(grassGeo, 0.035);
-  const grass = new THREE.Mesh(grassGeo, texMat(grassTexture));
+  const grass = new THREE.Mesh(grassGeo, texMat(grassTexture, { bumpMap: grassBumpTexture, bumpScale: 0.022 }));
   grass.position.y = G - 0.28; grass.castShadow = true; grass.receiveShadow = true;
   grass.scale.set(1.05, 1, 0.92);
   islandGroup.add(grass);
@@ -197,11 +208,13 @@ export function createIsland(scene, islandGroup) {
 export function createPaths(islandGroup) {
   const G = ISLAND.groundY;
 
-  const cobbleMat = texMat(cobbleTexture, { roughness: 0.98, metalness: 0 });
-  const creamMat = texMat(pathTexture, { roughness: 1, metalness: 0 });
+  const cobbleMat = texMat(cobbleTexture, { roughness: 0.98, metalness: 0, bumpMap: cobbleBumpTexture, bumpScale: 0.027 });
+  const creamMat = texMat(pathTexture, { roughness: 1, metalness: 0, bumpMap: pathBumpTexture, bumpScale: 0.014 });
   const plazaTex = cobbleTexture.clone();
   plazaTex.repeat.set(2, 2); plazaTex.needsUpdate = true;
-  const plazaMat = texMat(plazaTex, { roughness: 0.98, metalness: 0 });
+  const plazaBump = cobbleBumpTexture.clone();
+  plazaBump.repeat.set(2, 2); plazaBump.needsUpdate = true;
+  const plazaMat = texMat(plazaTex, { roughness: 0.98, metalness: 0, bumpMap: plazaBump, bumpScale: 0.026 });
 
   function ribbon(points, width, material, tile = 4.0, closed = false, y = G + 0.02) {
     const pts = points.map(p => new THREE.Vector3(p[0], y, p[1]));
@@ -260,8 +273,8 @@ export function createPaths(islandGroup) {
    ========================================================================== */
 export function createDock(islandGroup, emissiveMats) {
   const dock = new THREE.Group();
-  const wood = texMat(woodTexture, { roughness: 0.95 });
-  const postMat = texMat(woodTexture, { roughness: 0.92 });
+  const wood = texMat(woodTexture, { roughness: 0.95, bumpMap: woodBumpTexture, bumpScale: 0.012 });
+  const postMat = texMat(woodTexture, { roughness: 0.92, bumpMap: woodBumpTexture, bumpScale: 0.012 });
   const green = mat(0x335B49, { roughness: 0.85 });
   const greenDark = mat(0x28483A, { roughness: 0.9 });
   const brass = mat(0xDBC98C, { roughness: 0.72, metalness: 0.1 });
@@ -618,7 +631,7 @@ export function createProps(islandGroup, emissiveMats, lampLights) {
   /* ---------- 喷泉（视觉焦点）：分段石池 + 3 层波浪水盘 + 花苞雕塑 + 水花 ---------- */
   function fountain(x, z) {
     const g = new THREE.Group();
-    const stoneM = texMat(stoneTexture, { roughness: 0.98, metalness: 0 });
+    const stoneM = texMat(stoneTexture, { roughness: 0.98, metalness: 0, bumpMap: stoneBumpTexture, bumpScale: 0.018 });
     const paleM = mat(0xF2E6CC, { roughness: 0.96, metalness: 0 });
     const trimM = mat(PALETTE.gold, { roughness: 0.78, metalness: 0.1 });
     const waterM = new THREE.MeshStandardMaterial({ color: 0x7FC4C8, transparent: true, opacity: 0.72, roughness: 0.26, metalness: 0.04, depthWrite: false });
@@ -736,7 +749,7 @@ export function createProps(islandGroup, emissiveMats, lampLights) {
   // 罗马拱门
   function arch(x, z, rot = 0) {
     const g = new THREE.Group();
-    const sm = texMat(stoneTexture);
+    const sm = texMat(stoneTexture, { bumpMap: stoneBumpTexture, bumpScale: 0.02 });
     for (const px of [-1.7, 1.7]) {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 3.6, 12), sm);
       col.position.set(px, 1.8, 0); col.castShadow = true; g.add(col);

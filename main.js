@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { RESUME } from './resume.js';
-import { ISLAND, createOcean, createIsland, createPaths, createDock, createVegetation, createProps } from './world.js?v=20261120i';
-import { buildCottage, buildCrystalTower, buildBrickHall, buildGlassTower, buildPostTower } from './buildings.js';
-import { PALETTE } from './textures.js?v=20261120b';
+import { ISLAND, createOcean, createIsland, createPaths, createDock, createVegetation, createProps } from './world.js?v=20261212b';
+import { buildCottage, buildCrystalTower, buildBrickHall, buildGlassTower, buildPostTower } from './buildings.js?v=20261212b';
+import { PALETTE } from './textures.js?v=20261212b';
 import { createPlayer } from './character.js?v=20261120c';
 
 const G = ISLAND.groundY, R = ISLAND.radius;
@@ -114,13 +114,13 @@ camera.position.set(0, 22, 40);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, isCompactScreen ? 1.25 : 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, isCompactScreen ? 1.3 : 1.6));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 // 绘本低对比：本版本 three 无 NeutralToneMapping，沿用 ACES 但以更柔的光比压对比
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.08;
 container.appendChild(renderer.domElement);
 
 const labelRenderer = new CSS2DRenderer();
@@ -163,11 +163,11 @@ const hemiLight = new THREE.HemisphereLight(0xFFF8E2, 0xE5D4B6, 1.55); scene.add
 const sunLight = new THREE.DirectionalLight(0xFFEACB, 1.2);
 sunLight.position.set(18, 30, 16);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(isCompactScreen ? 768 : 1024, isCompactScreen ? 768 : 1024);
+sunLight.shadow.mapSize.set(isCompactScreen ? 1024 : 1536, isCompactScreen ? 1024 : 1536);
 Object.assign(sunLight.shadow.camera, { left: -44, right: 44, top: 44, bottom: -44, near: 1, far: 140 });
 sunLight.shadow.camera.updateProjectionMatrix();
 sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 0.03;
-sunLight.shadow.radius = 6; // 配合 PCFSoftShadowMap 得到柔和接触阴影
+sunLight.shadow.radius = 4; // 保留柔和阴影，同时让屋檐和窗框细节更清楚
 scene.add(sunLight); scene.add(sunLight.target);
 // 暖调补光 + 低强度暖色轮廓光（背向相机的一侧）
 const fillLight = new THREE.DirectionalLight(0xFFE9D2, 0.42); fillLight.position.set(-16, 10, -12); scene.add(fillLight);
@@ -423,11 +423,11 @@ function applyTime(hour) {
     oceanUniforms.ocean.uSun.value.copy(sunLight.color);
     oceanUniforms.ocean.uDay.value = day;
   }
-  hemiLight.intensity = lerp(0.52, 1.55, day);
-  sunLight.intensity = lerp(0.08, 1.2, day);
-  fillLight.intensity = lerp(0.26, 0.42, day);
+  hemiLight.intensity = lerp(0.48, 1.34, day);
+  sunLight.intensity = lerp(0.08, 1.58, day);
+  fillLight.intensity = lerp(0.22, 0.36, day);
   const warm = (hour > 16 && hour < 20) ? (hour-16)/4 : (hour > 5 && hour < 8 ? (8-hour)/3 : 0);
-  rimLight.intensity = lerp(0.1, 0.38, day) + warm * 0.16;
+  rimLight.intensity = lerp(0.1, 0.34, day) + warm * 0.14;
   sunLight.color.set(0xFFEBCC).lerp(new THREE.Color(0xFFA868), warm*0.7);
   const sa = (hour - 6)/24 * Math.PI * 2;
   sunDisc.position.set(Math.cos(sa)*200, Math.sin(sa)*150, -120);
