@@ -504,6 +504,9 @@ function foundBookCount() {
 
 function closeBookReward() {
   bookModal.classList.add('hidden');
+  bookModal.setAttribute('aria-hidden', 'true');
+  if (bookReturnFocus instanceof HTMLElement) bookReturnFocus.focus({ preventScroll: true });
+  bookReturnFocus = null;
 }
 
 function showBookReward(bookId) {
@@ -520,7 +523,10 @@ function showBookReward(bookId) {
   bookNext.textContent = foundBookCount() === 2
     ? '两本课本都找齐了。现在回到灰衣岛主身边，把这个好消息告诉他吧。'
     : '还有一本课本没有找到，去岛上继续探索看看吧。';
+  if (bookModal.classList.contains('hidden')) bookReturnFocus = document.activeElement;
   bookModal.classList.remove('hidden');
+  bookModal.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(() => $('bookContinue').focus({ preventScroll: true }));
   nearBtn.classList.remove('show');
   say('课本出现了！', 2200);
 }
@@ -529,6 +535,15 @@ $('bookClose').addEventListener('click', closeBookReward);
 $('bookContinue').addEventListener('click', closeBookReward);
 bookModal.addEventListener('click', e => {
   if (e.target === bookModal) closeBookReward();
+});
+bookModal.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || bookModal.classList.contains('hidden')) return;
+  const focusable = [...bookModal.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
+    .filter(el => el.offsetParent !== null);
+  if (!focusable.length) return;
+  const first = focusable[0], last = focusable[focusable.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
 
 function talkToNpc() {
@@ -623,18 +638,31 @@ function buildPanelHTML(key) {
   }
 }
 let panelOpen = false;
+let panelReturnFocus = null;
+let bookReturnFocus = null;
+function syncDockState(activeKey = null) {
+  document.querySelectorAll('.dock-btn').forEach(button => {
+    const active = button.dataset.key === activeKey;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-expanded', String(active));
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
 function openPanel(key) {
   if (!['about','skills','experience','projects','contact','outfits','mailbox'].includes(key)) return;
   closeNpcDialog();
   if (rideState) endRide();
+  if (!panelOpen) panelReturnFocus = document.activeElement;
   panel.scrollTop = 0;
   panelScrim.classList.add('open');
+  panel.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(() => $('panelClose').focus({ preventScroll: true }));
   if (key === 'mailbox') {
     panelOpen = true;
     cameraMode = 'panel';
     panelContent.innerHTML = buildPanelHTML(key);
     panel.classList.add('open');
-    document.querySelectorAll('.dock-btn').forEach(x => x.classList.remove('active'));
+    syncDockState();
     areaName.textContent = '私密留言箱';
     areaTitle.classList.remove('hidden');
     setHover(hovered, false); hovered = null;
@@ -654,7 +682,7 @@ function openPanel(key) {
     cameraMode = 'panel';
     panelContent.innerHTML = buildPanelHTML(key);
     panel.classList.add('open');
-    document.querySelectorAll('.dock-btn').forEach(x => x.classList.toggle('active', x.dataset.key === key));
+    syncDockState(key);
     areaName.textContent = '旅行衣橱';
     areaTitle.classList.remove('hidden');
     setHover(hovered, false); hovered = null;
@@ -674,7 +702,7 @@ function openPanel(key) {
   cameraMode = 'panel';
   panelContent.innerHTML = buildPanelHTML(key);
   panel.classList.add('open');
-  document.querySelectorAll('.dock-btn').forEach(x => x.classList.toggle('active', x.dataset.key === key));
+  syncDockState(key);
   requestAnimationFrame(() => panelContent.querySelectorAll('.bar-fill').forEach(el => el.style.width = el.dataset.w + '%'));
   // 区域标题
   areaName.textContent = b.userData.labelName;
@@ -690,17 +718,30 @@ function openPanel(key) {
   flyTo([c.x + dx/d*F[0], F[1], c.z + dz/d*F[0] + 4], [c.x, G + F[2], c.z], 1000);
 }
 function closePanel() {
+  const shouldRestoreFocus = panelOpen;
   panelOpen = false;
   panel.classList.remove('open');
   panelScrim.classList.remove('open');
-  document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+  panel.setAttribute('aria-hidden', 'true');
+  syncDockState();
   areaTitle.classList.add('hidden');
   if (entered) cameraMode = 'follow';
+  if (shouldRestoreFocus && panelReturnFocus instanceof HTMLElement) panelReturnFocus.focus({ preventScroll: true });
+  panelReturnFocus = null;
 }
 $('panelClose').addEventListener('click', closePanel);
 panelScrim.addEventListener('click', closePanel);
 panel.addEventListener('click', e => {
   if (e.target === panel) closePanel();
+});
+panel.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || !panelOpen) return;
+  const focusable = [...panel.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+    .filter(el => el.offsetParent !== null);
+  if (!focusable.length) return;
+  const first = focusable[0], last = focusable[focusable.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
 function closeCenterOverlays() {
   let closed = false;
@@ -774,7 +815,7 @@ panelContent.addEventListener('submit', async e => {
 });
 const NAV = [['about','🏠','关于我'],['skills','💎','技能'],['experience','📚','经历'],['projects','🏆','项目'],['contact','📮','联系'],['outfits','👗','换装']];
 const dock = $('dock');
-dock.innerHTML = NAV.map(([k,i,t]) => `<button class="dock-btn" data-key="${k}"><span class="ico">${i}</span>${t}</button>`).join('');
+dock.innerHTML = NAV.map(([k,i,t]) => `<button class="dock-btn" data-key="${k}" aria-controls="panel" aria-expanded="false" aria-pressed="false"><span class="ico">${i}</span>${t}</button>`).join('');
 dock.addEventListener('click', e => {
   const b = e.target.closest('.dock-btn');
   if (!b) return;
@@ -960,11 +1001,14 @@ renderer.domElement.addEventListener('wheel', e => { if (cameraMode === 'follow'
 
 // 点击检测
 const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const pickableMeshes = [];
+buildings.forEach(building => building.traverse(object => {
+  if (object.isMesh) pickableMeshes.push(object);
+}));
 function pick(e) {
   ndc.x = e.clientX/innerWidth*2-1; ndc.y = -(e.clientY/innerHeight)*2+1;
   raycaster.setFromCamera(ndc, camera);
-  const meshes = []; buildings.forEach(b => b.traverse(o => { if (o.isMesh) meshes.push(o); }));
-  const hit = raycaster.intersectObjects(meshes, false)[0];
+  const hit = raycaster.intersectObjects(pickableMeshes, false)[0];
   if (!hit) return null;
   let o = hit.object; while (o && !o.userData.panelKey) o = o.parent; return o;
 }
@@ -1047,15 +1091,16 @@ function updatePlayer(dt) {
 
 // 跟随镜头
 const camFocus = new THREE.Vector3();
+const desiredCamPos = new THREE.Vector3();
 function updateFollowCamera(dt) {
   if (cameraMode !== 'follow') return;
   camFocus.set(player.position.x, player.position.y + 1.4, player.position.z);
-  const desired = new THREE.Vector3(
+  desiredCamPos.set(
     camFocus.x + Math.sin(camYaw)*Math.cos(camPitch)*camDist,
     camFocus.y + Math.sin(camPitch)*camDist,
     camFocus.z + Math.cos(camYaw)*Math.cos(camPitch)*camDist
   );
-  camera.position.lerp(desired, Math.min(1, dt*6));
+  camera.position.lerp(desiredCamPos, Math.min(1, dt*6));
   controls.target.lerp(camFocus, Math.min(1, dt*7));
 }
 
@@ -1382,6 +1427,7 @@ if (directPanel) {
    动画循环
    ========================================================================== */
 const clock = new THREE.Clock();
+let lastMinimapDraw = -1;
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.getElapsedTime();
@@ -1458,7 +1504,10 @@ function animate() {
   // 音乐进度
   if (musicPlaying) { progress = (progress + dt*2) % 100; $('musicProgress').style.width = progress + '%'; }
 
-  drawMinimap();
+  if (t - lastMinimapDraw >= 1/15) {
+    drawMinimap();
+    lastMinimapDraw = t;
+  }
   updateInteractionLabels();
   updateNearby();
   controls.update();
